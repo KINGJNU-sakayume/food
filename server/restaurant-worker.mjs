@@ -77,6 +77,23 @@ async function publicPage(url, env) {
   }
   throw new Error("음식점 링크의 이동이 너무 많습니다.");
 }
+// The Origin check only stops other websites inside a browser: any script outside a browser can send
+// the right Origin header. So every lookup also counts against a per-address limit (LOOKUP_LIMITER,
+// a Workers rate limiting binding in wrangler.toml), which keeps a stranger from spending the Naver
+// search quota or using this Worker to fetch pages in bulk. Without the binding (local runs) there is no limit.
+export const RETRY_AFTER_SECONDS = 60;
+async function withinLimit(request, env) {
+  if (!env.LOOKUP_LIMITER || typeof env.LOOKUP_LIMITER.limit !== "function")
+    return true;
+  const address = request.headers.get("CF-Connecting-IP") || "unknown";
+  try {
+    const { success } = await env.LOOKUP_LIMITER.limit({ key: address });
+    return success;
+  } catch {
+    // A limiter outage should not take the lookups down with it.
+    return true;
+  }
+}
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("origin"),
@@ -86,6 +103,7 @@ export default {
     const headers = {
       "Access-Control-Allow-Origin": allowed,
       "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Expose-Headers": "Retry-After",
       Vary: "Origin",
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
@@ -96,6 +114,16 @@ export default {
       return new Response(
         JSON.stringify({ error: "조회 요청만 지원합니다." }),
         { status: 405, headers },
+      );
+    if (!(await withinLimit(request, env)))
+      return new Response(
+        JSON.stringify({
+          error: "조회가 너무 많아요. 잠시 후 다시 시도해 주세요.",
+        }),
+        {
+          status: 429,
+          headers: { ...headers, "Retry-After": String(RETRY_AFTER_SECONDS) },
+        },
       );
     try {
       const u = new URL(request.url);
