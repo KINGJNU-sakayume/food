@@ -9,3 +9,14 @@ ALLOWED_ORIGIN = "https://kingjnu-sakayume.github.io"
 ALLOWED_MENU_HOSTS = ""
 # NAVER_CLIENT_ID and NAVER_CLIENT_SECRET must be set with wrangler secret put.
 # No database, user records, link inbox or photos are stored in this Worker.
+
+# Per-address limit on /search and /details (needs Wrangler 4.36 or later). The Origin check above only
+# stops other websites in a browser; this keeps scripts from spending the Naver quota. Counted per
+# Cloudflare location. namespace_id only has to be unique within your Cloudflare account.
+[[ratelimits]]
+name = "LOOKUP_LIMITER"
+namespace_id = "4101"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
