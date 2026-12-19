@@ -4,6 +4,15 @@
 
 React · TypeScript · Vite. 데이터는 **localStorage + JSON**으로 관리합니다. 개인 기록 관리에 데이터베이스, Supabase, 계정 서버나 분석 추적 도구가 필요하지 않습니다. 외부 음식점 검색·메뉴 조회의 연결 범위는 아래를 참고하세요.
 
+## 시작 안내 · Quick start
+
+메뉴를 고르고 오늘의 호불호와 다음에 또 먹을지를 따로 남기세요. 같은 메뉴라도 방문마다 다른 경험을 기록할 수 있습니다.
+
+Pick a dish and record how you felt about it separately from whether you would order it again. Revisit the same dish across meals.
+
+- 관련 파일 · Explore — [`src/pages`](src/pages)
+- 로컬 실행 · Run locally — `npm ci && npm run dev`
+
 ## 실행
 
 Node.js 22.12 이상이 필요합니다.
